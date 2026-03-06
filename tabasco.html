@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Torre Mezquitán - Presentación Interactiva</title>
+    <style>
+        body { margin: 0; overflow: hidden; background-color: #1a1a1a; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        #ui-container { position: absolute; bottom: 20px; left: 20px; color: white; z-index: 100; pointer-events: none; background: rgba(0,0,0,0.6); padding: 15px; border-radius: 8px; border-left: 4px solid #c45c43; }
+        h1 { margin: 0 0 5px 0; font-size: 1.2rem; }
+        p { margin: 0; font-size: 0.9rem; color: #cccccc; }
+        #loading { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: white; font-size: 1.5rem; font-weight: bold; }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+</head>
+<body>
+    <div id="loading">Cargando modelo 3D...</div>
+    <div id="ui-container">
+        <h1>Desarrollo Vertical Mezquitán</h1>
+        <p>Tabasco 1232 | Arrastra para rotar | Scroll para zoom</p>
+    </div>
+
+    <script>
+        // 1. Configuración Básica
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color('#eaddcf'); // Tono cálido colonial
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(30, 20, 40);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        // Mejora el realismo de los colores del GLB
+        renderer.outputEncoding = THREE.sRGBEncoding; 
+        document.body.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // 2. Iluminación Profesional
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfff0dd, 1);
+        dirLight.position.set(50, 50, 20);
+        dirLight.castShadow = true;
+        scene.add(dirLight);
+
+        // 3. Cargar el modelo GLB
+        const loader = new THREE.GLTFLoader();
+        
+        // IMPORTANTE: Aquí debes poner el nombre exacto de tu archivo GLB
+        loader.load('modelo.glb', function (gltf) {
+            const model = gltf.scene;
+            
+            // Centrar el modelo y ajustar sombras
+            model.traverse(function (node) {
+                if (node.isMesh) {
+                    node.castShadow = true;
+                    node.receiveShadow = true;
+                }
+            });
+
+            scene.add(model);
+            document.getElementById('loading').style.display = 'none'; // Ocultar texto de carga
+            
+        }, undefined, function (error) {
+            console.error(error);
+            document.getElementById('loading').innerText = 'Error al cargar el modelo.';
+        });
+
+        // 4. Animación y Responsive
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
